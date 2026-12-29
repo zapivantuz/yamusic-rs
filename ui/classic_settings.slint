@@ -319,6 +319,12 @@ export component ClassicSettings inherits Rectangle {
                         on: App.discord-on;
                         clicked => { App.setting("discord"); }
                     }
+                    SwitchItem {
+                        title: T.t("Локальный интерфейс текущего трека");
+                        desc: T.t("Передавать название, ID трека и состояние воспроизведения локальным приложениям");
+                        on: App.metadata-bridge;
+                        clicked => { App.setting("metadata-bridge"); }
+                    }
                     SwitchItem { title: T.t("Проверять обновления"); desc: App.update-status; on: App.check-updates; clicked => { App.setting("check-updates"); } }
                     if App.update-install-supported: SwitchItem {
                         title: T.t("Только уведомлять об обновлениях");

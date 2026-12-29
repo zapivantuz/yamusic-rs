@@ -31,6 +31,7 @@ pub struct Config {
     pub token_expires: Option<u64>,
     pub volume: f32,
     pub discord_enabled: bool,
+    pub metadata_bridge: bool,
     pub discord_app_id: String,
     /// Версия RS, в которой спрятали карточку доната: в следующей она снова видна.
     pub donate_hidden: String,
@@ -109,6 +110,7 @@ impl Default for Config {
             token_expires: None,
             volume: 0.6,
             discord_enabled: true,
+            metadata_bridge: false,
             discord_app_id: String::new(),
             donate_hidden: String::new(),
             theme: "system".into(),

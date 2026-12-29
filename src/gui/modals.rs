@@ -432,6 +432,18 @@ impl Ctx {
                 st.cfg.prefer_explicit_version = on;
                 st.cfg.save();
             }
+            "metadata-bridge" => {
+                let on = !app.get_metadata_bridge();
+                app.set_metadata_bridge(on);
+                self.platform.set_metadata_bridge(on);
+                {
+                    let mut st = self.st.borrow_mut();
+                    st.cfg.metadata_bridge = on;
+                    st.cfg.save();
+                }
+                let state = self.player.state();
+                self.platform.update_metadata_bridge(&state, self.st.borrow().started);
+            }
             "discord" => {
                 let on = !app.get_discord_on();
                 app.set_discord_on(on);

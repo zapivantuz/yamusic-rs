@@ -631,6 +631,13 @@ export component SettingsPage inherits Rectangle {
                 }
             }
             SettingItem {
+                title: T.t("Локальный интерфейс текущего трека");
+                desc: T.t("Передавать название, ID трека и состояние воспроизведения локальным приложениям");
+                toggle: true;
+                on: App.metadata-bridge;
+                clicked => { App.setting("metadata-bridge"); }
+            }
+            SettingItem {
                 title: App.linux ? T.t("Запускать вместе с системой") : T.t("Запускать вместе с Windows");
                 desc: App.linux ? T.t("Приложение откроется при входе в систему") : T.t("Приложение откроется в трее, без окна");
                 toggle: true;

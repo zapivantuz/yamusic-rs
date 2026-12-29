@@ -151,6 +151,7 @@ impl Ctx {
             self.st.borrow_mut().started = true;
         }
         let started = self.st.borrow().started;
+        self.platform.update_metadata_bridge(&s, started);
         app.set_has_track(started && s.track.is_some());
         app.set_playing(s.playing);
         app.set_user_paused(s.paused);

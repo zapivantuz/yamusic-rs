@@ -1,6 +1,7 @@
 //! Системный слой десктопа: ОС, хранение токена, SMTC/MPRIS, трей, панель задач и Discord.
 
 pub mod discord;
+mod metadata_bridge;
 #[cfg(target_os = "linux")]
 pub mod mpris;
 pub mod secret;
@@ -18,6 +19,7 @@ pub mod update;
 
 use yamusic_core::player::{Player, Repeat};
 use std::sync::Arc;
+use std::cell::RefCell;
 
 /// Команды управления воспроизведением от системного медиаплеера (SMTC / MPRIS).
 #[allow(dead_code)]
@@ -39,16 +41,32 @@ pub enum MediaEvent {
 /// Фасад системных интеграций десктопа.
 pub struct PlatformHandles {
     discord: Arc<discord::Discord>,
+    metadata_bridge: RefCell<metadata_bridge::MetadataBridge>,
 }
 
 impl PlatformHandles {
     /// Запустить системные фоновые службы (Discord RPC).
-    pub fn spawn(player: &Player, discord_enabled: bool, discord_app_id: String) -> Self {
+    pub fn spawn(player: &Player, discord_enabled: bool, discord_app_id: String, metadata_enabled: bool) -> Self {
         let discord = discord::Discord::spawn(
             player.clone(),
             discord::DiscordCfg { enabled: discord_enabled, app_id: discord_app_id },
         );
-        Self { discord }
+        let metadata_bridge = RefCell::new(metadata_bridge::MetadataBridge::new(
+            yamusic_core::config::dir(), metadata_enabled,
+        ));
+        Self { discord, metadata_bridge }
+    }
+
+    pub fn set_metadata_bridge(&self, on: bool) {
+        self.metadata_bridge.borrow_mut().set_enabled(on);
+    }
+
+    pub fn update_metadata_bridge(&self, state: &yamusic_core::player::Shared, started: bool) {
+        self.metadata_bridge.borrow_mut().update(state, started);
+    }
+
+    pub fn clear_metadata_bridge(&self) {
+        self.metadata_bridge.borrow_mut().clear();
     }
 
     /// Текущий статус подключения к Discord.

@@ -220,7 +220,8 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     app.set_system_frame(cfg.system_frame);
     yamusic_core::api::CLASSIC.store(cfg.skin == "classic", Ordering::Relaxed);
 
-    let platform = PlatformHandles::spawn(&player, cfg.discord_enabled, cfg.discord_app_id.clone());
+    let platform = PlatformHandles::spawn(&player, cfg.discord_enabled, cfg.discord_app_id.clone(), cfg.metadata_bridge);
+    app.set_metadata_bridge(cfg.metadata_bridge);
     app.set_discord_on(cfg.discord_enabled);
     app.set_autostart(sys::autostart_enabled());
     app.set_check_updates(cfg.check_updates);
@@ -289,7 +290,9 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     if !start_hidden || !crate::platform::tray_active() {
         reveal(&ui);
     }
-    slint::run_event_loop_until_quit()?;
+    let event_result = slint::run_event_loop_until_quit();
+    ctx.platform.clear_metadata_bridge();
+    event_result?;
     player.leave();
     save_places(&ui, &places);
     sys::cleanup();
