@@ -41,14 +41,15 @@ pub enum MediaEvent {
 
 /// Only these actions may arrive through the opt-in taskbar interface.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TaskbarAction { Like, Dislike, Wave, Raise }
+pub enum TaskbarAction { Like, Dislike, Wave, Raise, Volume(u8) }
 
 impl TaskbarAction {
     #[cfg(windows)]
     fn from_code(code: usize) -> Option<Self> {
         match code {
             1 => Some(Self::Like), 2 => Some(Self::Dislike),
-            3 => Some(Self::Wave), 4 => Some(Self::Raise), _ => None,
+            3 => Some(Self::Wave), 4 => Some(Self::Raise),
+            100..=200 => Some(Self::Volume((code - 100) as u8)), _ => None,
         }
     }
 }
@@ -176,4 +177,18 @@ pub fn install_media(player: &Player, on_event: impl Fn(MediaEvent) + Send + Syn
         };
         on_event(ev);
     });
+}
+
+#[cfg(all(test, windows))]
+mod taskbar_tests {
+    use super::TaskbarAction;
+    #[test]
+    fn bounded_volume_and_legacy_actions() {
+        assert_eq!(TaskbarAction::from_code(1), Some(TaskbarAction::Like));
+        assert_eq!(TaskbarAction::from_code(100), Some(TaskbarAction::Volume(0)));
+        assert_eq!(TaskbarAction::from_code(165), Some(TaskbarAction::Volume(65)));
+        assert_eq!(TaskbarAction::from_code(200), Some(TaskbarAction::Volume(100)));
+        assert_eq!(TaskbarAction::from_code(99), None);
+        assert_eq!(TaskbarAction::from_code(201), None);
+    }
 }

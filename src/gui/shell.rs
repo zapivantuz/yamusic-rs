@@ -627,6 +627,7 @@ fn install_media(ui: &AppWindow, player: &Player) {
                         TaskbarAction::Wave if !t.is_nonmusic() => c.wave_from_track(&t),
                         TaskbarAction::Wave => {},
                         TaskbarAction::Raise => reveal(&ui),
+                        TaskbarAction::Volume(percent) => app.invoke_set_volume(f32::from(percent) / 100.0),
                     }
                 }),
                 MediaEvent::Raise => reveal(&ui),

@@ -109,6 +109,7 @@ fn snapshot(state: &Shared, started: bool, liked: bool, controls: bool) -> Value
         "pid": std::process::id(),
         "playback": playback,
         "taskbar_controls": controls && cfg!(windows),
+        "volume_percent": (state.volume.clamp(0.0, 1.0) * 100.0).round() as u8,
         "track": track.map(|t| json!({
             "id": t.id,
             "title": t.title,
@@ -139,6 +140,9 @@ mod tests {
         let mut bridge = MetadataBridge::new(dir.clone(), false);
         let idle = snapshot(&Shared::default(), false, false, false);
         assert_eq!(idle["playback"], "idle");
+        let mut volume_state = Shared::default();
+        volume_state.volume = 0.65;
+        assert_eq!(snapshot(&volume_state, false, false, false)["volume_percent"], 65);
         assert!(idle["track"].is_null());
         assert!(!bridge.publish(idle.clone()).unwrap());
         assert!(!bridge.path.exists());
