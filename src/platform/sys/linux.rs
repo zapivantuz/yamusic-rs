@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 use std::sync::Mutex;
 
 /// Как app_id в main.rs и имя .desktop в пакете.
-const APP_ID: &str = "yamusic-rs";
+const APP_ID: &str = "yamusic-rs-plus";
 
 /// Имя и значок в микшере громкости. Звук идёт через ALSA, и без этого PulseAudio и PipeWire
 /// показывают поток как «ALSA plug-in [yamusic-rs]». PULSE_PROP_* читает модуль pulse из

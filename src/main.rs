@@ -46,7 +46,7 @@ fn main() -> Result<(), slint::PlatformError> {
     slint::BackendSelector::new().backend_name("winit".into()).renderer_name("skia-software".into()).select()?;
     // По app_id (Wayland) и WM_CLASS (X11) окружение находит .desktop и значок.
     #[cfg(target_os = "linux")]
-    slint::set_xdg_app_id("yamusic-rs")?;
+    slint::set_xdg_app_id("yamusic-rs-plus")?;
     platform::update::cleanup();
     platform::sys::refresh_autostart();
     let start_hidden = std::env::args().any(|a| a == "--tray");

@@ -33,7 +33,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     TranslateMessage, MSG, PM_REMOVE, WNDCLASSW,
 };
 
-const AUMID: &str = "SpolzerMod.YaMusicRS";
+const AUMID: &str = "YaMusicRS.Plus";
 
 /// `System.AppUserModel.ID` (`{9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3}`, pid 5).
 const PKEY_APP_USER_MODEL_ID: PROPERTYKEY = PROPERTYKEY {
@@ -141,7 +141,7 @@ fn write_shortcut(lnk: &Path, exe: &Path) -> windows::core::Result<()> {
 fn create_hidden_window() -> Option<HWND> {
     unsafe {
         let inst = GetModuleHandleW(null());
-        let class = super::sys::wide("yamusic_rs_smtc");
+        let class = super::sys::wide("yamusic_rs_plus_smtc");
         let title = super::sys::wide(env!("APP_NAME"));
         let mut wc: WNDCLASSW = std::mem::zeroed();
         wc.lpfnWndProc = Some(DefWindowProcW);

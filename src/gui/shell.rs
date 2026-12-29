@@ -361,7 +361,7 @@ fn check_updates(weak: &slint::Weak<AppWindow>) {
         app.set_update_failed(res.is_err());
         let status = match res {
             Ok(Some(r)) => {
-                app.set_update_can_install(cfg!(windows) && r.exe.is_some());
+                app.set_update_can_install(false);
                 app.set_update_version(r.version.clone().into());
                 let status = format!("Проверено в {time}: доступна версия {}", r.version);
                 UPDATE.with(|u| *u.borrow_mut() = Some(r));
@@ -411,30 +411,9 @@ pub(super) fn start_updates(ui: &AppWindow) {
         }
     });
     ui.global::<App>().on_update_install(|| {
-        let Some(r) = UPDATE.with(|u| u.borrow().clone()) else { return };
-        let notify_only = CTX.with(|c| {
-            c.borrow().as_ref().is_some_and(|c| c.st.borrow().cfg.update_notify_only)
-        });
-        if notify_only || !cfg!(windows) || r.exe.is_none() {
+        if let Some(r) = UPDATE.with(|u| u.borrow().clone()) {
             sys::open_url(&r.page);
-            return;
         }
-        with_ctx(|c| c.ui().global::<App>().set_update_busy(true));
-        std::thread::spawn(move || {
-            let res = crate::platform::update::install(&r).and_then(|exe| crate::platform::update::relaunch(&exe));
-            let _ = slint::invoke_from_event_loop(move || match res {
-                // Новая версия ждёт, пока мы закроемся.
-                Ok(()) => quit(),
-                Err(e) => {
-                    log(format!("обновление: {e}"));
-                    with_ctx(|c| {
-                        c.ui().global::<App>().set_update_busy(false);
-                        c.toast(format!("Не удалось обновить: {e}"));
-                    });
-                    sys::open_url(&r.page);
-                }
-            });
-        });
     });
 }
 
@@ -744,11 +723,11 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
                     ww.set_maximized(false);
                 }
                 ww.set_decorations(false);
-                ww.set_min_inner_size(Some(if app.get_classic() { LogicalSize::new(150.0, 150.0) } else { LogicalSize::new(320.0, 88.0) }));
+                ww.set_min_inner_size(Some(if app.get_classic() { LogicalSize::new(150.0, 150.0) } else { LogicalSize::new(448.0, 88.0) }));
             });
             let k = w.scale_factor();
             let (mini_w, mini_h) = match pl.classic_mini.get() {
-                _ if !app.get_classic() => (400.0, 88.0),
+                _ if !app.get_classic() => (488.0, 88.0),
                 Some(s) => ((s.width as f32 / k).clamp(150.0, 500.0), (s.height as f32 / k).clamp(150.0, 500.0)),
                 None => (300.0, 300.0),
             };

@@ -72,11 +72,11 @@ impl PlatformHandles {
 
 /// Инициализировать папки данных и хранилище секретов десктопа.
 pub fn init_config() {
-    let dir = yamusic_core::config::resolve_app_dir(&sys::config_base());
+    let dir = sys::config_base().join("yamusic-rs-plus");
     #[cfg(windows)]
     let cache_dir = dir.clone();
     #[cfg(not(windows))]
-    let cache_dir = sys::cache_base().join("yamusic-rs");
+    let cache_dir = sys::cache_base().join("yamusic-rs-plus");
     yamusic_core::config::init(dir, cache_dir, yamusic_core::config::Secrets {
         open: secret::open,
         seal: secret::seal,

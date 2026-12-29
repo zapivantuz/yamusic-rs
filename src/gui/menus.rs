@@ -38,6 +38,15 @@ fn queue_toast(what: &str, title: &str, next: bool) -> String {
 }
 
 impl Ctx {
+    pub(super) fn wave_from_track(self: &Rc<Self>, t: &Track) {
+        self.player.send(Cmd::Wave(Source::Seed {
+            station: format!("track:{}", t.id),
+            header: "Моя волна по треку".into(),
+            title: t.title.clone(),
+        }));
+        self.start();
+    }
+
     pub(super) fn menu_entry(&self, id: &str, text: &str, icon: Image, submenu: bool) -> MenuEntry {
         MenuEntry { id: id.into(), text: crate::i18n::tr(text).into(), icon, submenu, ..Default::default() }
     }
@@ -61,6 +70,12 @@ impl Ctx {
             self.menu_entry("next", "Играть следующим", icons.get_m_play_next(), false),
             self.menu_entry("last", "Добавить в конец очереди", icons.get_m_play_last(), false),
         ];
+        if !t.is_nonmusic() {
+            items.push(self.menu_entry("local-version", "Выбрать локальную версию", icons.get_m_download(), false));
+            if yamusic_core::local_version::path(&t.id).is_some() {
+                items.push(self.menu_entry("local-version-remove", "Убрать локальную версию", icons.get_m_info(), false));
+            }
+        }
         // Дизлайк снимается из меню любого трека, например в «Моих дизлайках» (#127).
         let disliked = if current { self.player.state().disliked } else { self.player.is_disliked(&t.id) };
         items.push(if disliked {
@@ -540,10 +555,24 @@ impl Ctx {
         match id {
             "like" | "unlike" => self.like(t),
             "trailer" => self.play_trailer(format!("tracks/{}", t.id)),
-            "vibe" => {
-                self.player.send(Cmd::Wave(Source::Seed { station: format!("track:{}", t.id), header: "Моя волна по треку".into(), title: t.title.clone() }));
-                self.start();
+            "vibe" => self.wave_from_track(&t),
+            "local-version" => {
+                let ui = self.ui();
+                let files = sys::pick_audio(ui.window(), "Выберите локальный оригинал трека");
+                if files.len() == 1 {
+                    let path = std::path::Path::new(&files[0]);
+                    match yamusic_core::local_version::set(&t.id, path) {
+                        Ok(()) => self.toast("Локальная версия сохранена — при следующем запуске трека"),
+                        Err(e) => self.toast(format!("Не удалось сохранить: {e}")),
+                    }
+                } else if files.len() > 1 {
+                    self.toast("Выберите только один файл");
+                }
             }
+            "local-version-remove" => match yamusic_core::local_version::remove(&t.id) {
+                Ok(()) => self.toast("При следующем запуске — обычная версия"),
+                Err(e) => self.toast(format!("Не удалось удалить: {e}")),
+            },
             "download" => self.download_track(t),
             "next" | "last" => {
                 let next = id == "next";

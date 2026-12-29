@@ -629,6 +629,12 @@ pub(super) fn bind(app: &App, player: &Player) {
     });
     app.on_dislike(|| with_ctx(|c| c.dislike()));
     let p = player.clone();
+    app.on_wave_current_track(move || {
+        if let Some(t) = p.state().track.filter(|t| !t.is_nonmusic()) {
+            with_ctx(|c| c.wave_from_track(&t));
+        }
+    });
+    let p = player.clone();
     app.on_cycle_repeat(move || {
         let s = p.state();
         // В волне повторять можно только трек, как у оригинала: «нет ↔ трек».

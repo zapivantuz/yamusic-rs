@@ -13,6 +13,16 @@ use super::output::NO_OUTPUT;
 use super::Engine;
 
 pub(super) fn load_track(api: &Api, t: &Track, quality: u8) -> Res<Audio> {
+    if let Some(path) = crate::local_version::path(&t.id) {
+        let local = Buf::from_local(&path).and_then(|buf| {
+            let dec = Decoded::open(buf.reader())?;
+            Ok((buf, dec, "LOCAL".to_string()))
+        });
+        match local {
+            Ok(audio) => return Ok(audio),
+            Err(e) => log(format!("локальная версия {} недоступна ({e}), обычная версия", t.id)),
+        }
+    }
     let link = api.stream_url(&t.id, quality)?;
     if !link.expects_flac() {
         return open_track(api, t, link);
@@ -50,6 +60,7 @@ impl Engine {
             s.position = 0.0;
             s.duration = t.duration_ms as f32 / 1000.0;
             s.loading = true;
+            s.format.clear();
         }
         if self.prefetch.as_ref().is_some_and(|(key, _)| key.matches(&t.id)) {
             let (_, b) = self.prefetch.take().unwrap();
@@ -102,6 +113,12 @@ impl Engine {
 
     pub(super) fn play_loaded(&mut self, (buf, src, format): Audio) {
         let Some(t) = self.q.current.clone() else { return };
+        if format == "LOCAL" {
+            use rodio::Source;
+            if let Some(duration) = src.total_duration() {
+                self.sh().duration = duration.as_secs_f32();
+            }
+        }
         let paused = self.paused;
         if !paused || self.audio.is_some() {
             if !self.ensure_audio() {

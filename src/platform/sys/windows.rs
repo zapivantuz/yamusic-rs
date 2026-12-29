@@ -452,7 +452,7 @@ fn light_theme(name: &str) -> bool {
 }
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-const RUN_NAME: &str = "yamusic-rs";
+const RUN_NAME: &str = "yamusic-rs-plus";
 
 /// Команда автозапуска: этот exe, сразу в трее.
 fn autostart_command() -> Option<String> {
@@ -495,7 +495,7 @@ fn is_window(hwnd: isize) -> bool {
 pub fn claim_instance() -> bool {
     use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS};
     use windows_sys::Win32::System::Threading::CreateMutexW;
-    let name = wide(r"Local\yamusic_rs_single_instance");
+    let name = wide(r"Local\yamusic_rs_plus_single_instance");
     unsafe {
         let m = CreateMutexW(null(), 0, name.as_ptr());
         if GetLastError() == ERROR_ALREADY_EXISTS {

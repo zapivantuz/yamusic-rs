@@ -25,8 +25,6 @@ const PAUSE_MAX: Duration = Duration::from_secs(10 * 60);
 /// считает именно байты UTF-8. Если лимит превышен, он молча выбрасывает всю
 /// активность, хотя клиент отвечает «принято»: статус виден только себе.
 const TEXT_MAX: usize = 128;
-/// Ссылка первой кнопки статуса: сайт со скачиванием.
-const SITE_URL: &str = "https://spolzermod.github.io/yamusic-rs/";
 
 #[derive(Clone, Default)]
 pub struct DiscordCfg {
@@ -196,8 +194,8 @@ fn activity(t: &Track, start: i64, end: Option<i64>, playing: bool, listening: b
         "details": fit(&t.title, TEXT_MAX, "Без названия"),
         "state": fit(&t.artists, TEXT_MAX, "Моя волна"),
         "buttons": [
-            { "label": "Скачать", "url": SITE_URL },
-            { "label": "Исходный код", "url": PROJECT_URL },
+            { "label": "Открыть трек", "url": url.clone() },
+            { "label": "Проект RS", "url": PROJECT_URL },
         ],
     });
     if playing {

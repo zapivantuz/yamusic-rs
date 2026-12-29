@@ -64,6 +64,19 @@ impl Buf {
         Ok(Buf { file: temp_file()?, state: Mutex::default(), cv: Condvar::new() })
     }
 
+    /// Open a user-selected file directly; the Buf reader uses positional IO.
+    pub fn from_local(path: &std::path::Path) -> Result<Arc<Self>, String> {
+        let file = File::open(path).map_err(|e| format!("Локальный файл: {e}"))?;
+        let meta = file.metadata().map_err(|e| e.to_string())?;
+        if !meta.is_file() || meta.len() == 0 { return Err("Пустой или недопустимый файл".into()); }
+        let len = meta.len();
+        Ok(Arc::new(Self {
+            file,
+            state: Mutex::new(State { have: len, len: Some(len), done: true, err: None }),
+            cv: Condvar::new(),
+        }))
+    }
+
     /// Качает ответ в фоне. Если соединение оборвалось, `reopen` открывает файл заново с нужного
     /// байта. Если буфер больше никому не нужен (трек пропустили), загрузка останавливается.
     pub fn download<F>(mut resp: Response, mut reopen: F) -> Result<Arc<Buf>, String>
@@ -330,6 +343,23 @@ mod tests {
         st.done = done;
         drop(st);
         b.cv.notify_all();
+    }
+
+    #[test]
+    fn local_file_can_be_read_and_seeked_without_copy() {
+        let path = std::env::temp_dir().join(format!("rs-plus-local-{}.bin", rand_suffix()));
+        std::fs::write(&path, b"abcdef").unwrap();
+        {
+            let buf = Buf::from_local(&path).unwrap();
+            assert!(buf.done());
+            let mut reader = buf.reader();
+            reader.seek(SeekFrom::Start(2)).unwrap();
+            let mut data = Vec::new();
+            reader.read_to_end(&mut data).unwrap();
+            assert_eq!(data, b"cdef");
+        }
+        assert_eq!(std::fs::read(&path).unwrap(), b"abcdef");
+        std::fs::remove_file(path).unwrap();
     }
 
     #[test]

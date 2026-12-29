@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use yamusic_core::config::log;
 
-const APP_ID: &str = "yamusic-rs";
+const APP_ID: &str = "yamusic-rs-plus";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 #[allow(dead_code)]

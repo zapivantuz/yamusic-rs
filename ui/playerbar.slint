@@ -314,7 +314,7 @@ export component MiniPlayer inherits Rectangle {
         }
         VerticalLayout {
             x: on ? 88px : 16px;
-            width: parent.width - self.x - 184px;
+            width: parent.width - self.x - 272px;
             alignment: center;
             spacing: 2px;
             Text {
@@ -326,7 +326,7 @@ export component MiniPlayer inherits Rectangle {
                 color: #ffffff;
             }
             if on: Text {
-                text: App.artists;
+                text: App.artists + (App.track-format == "LOCAL" ? " · LOCAL" : "");
                 opacity: meta-fade.k;
                 overflow: elide;
                 font-size: Theme.font-size-label-m;
@@ -334,7 +334,9 @@ export component MiniPlayer inherits Rectangle {
             }
         }
 
-        BarButton { x: parent.width - 180px; y: 26px; width: 36px; height: 36px; icon: App.liked ? Icons.liked : Icons.like; tip: T.t("Нравится"); animate-like: true; icon-size: 20px; enabled: on; clicked => { App.like(); } }
+        BarButton { x: parent.width - 268px; y: 26px; width: 36px; height: 36px; icon: App.liked ? Icons.liked : Icons.like; tip: T.t("Нравится"); animate-like: true; icon-size: 20px; ink: #ffffff; enabled: on; clicked => { App.like(); } }
+        BarButton { x: parent.width - 224px; y: 26px; width: 36px; height: 36px; icon: App.disliked ? Icons.disliked : Icons.dislike; tip: T.t("Не нравится"); icon-size: 20px; ink: #ffffff; enabled: on; clicked => { App.dislike(); } }
+        BarButton { x: parent.width - 180px; y: 26px; width: 36px; height: 36px; icon: Icons.m-vibe; tip: T.t("Моя волна по треку"); icon-size: 20px; ink: #ffffff; enabled: on && !App.nonmusic; clicked => { App.wave-current-track(); } }
         TransportButton { x: parent.width - 136px; y: 28px; icon: Icons.prev-small; icon-size: 20px; enabled: on && App.can-prev; clicked => { App.prev(); } }
         BarPlayButton { x: parent.width - 96px; y: 24px; enabled: on; }
         TransportButton { x: parent.width - 48px; y: 28px; icon: Icons.next-small; icon-size: 20px; enabled: on; clicked => { App.next(); } }
