@@ -190,6 +190,7 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     start_updates(&ui);
 
     yamusic_core::api::ALLOW_EXPLICIT.store(cfg.allow_explicit, Ordering::Relaxed);
+    yamusic_core::api::explicit_version::PREFER_EXPLICIT.store(cfg.prefer_explicit_version, Ordering::Relaxed);
     let player = Player::spawn(notifier());
     player.send(Cmd::Volume(cfg.volume));
     if cfg.log_volume {
@@ -226,6 +227,7 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     app.set_update_install_supported(false);
     app.set_update_notify_only(cfg.update_notify_only);
     app.set_allow_explicit(cfg.allow_explicit);
+    app.set_prefer_explicit(cfg.prefer_explicit_version);
     app.set_linux(cfg!(target_os = "linux"));
     app.set_translations(crate::i18n::available());
     app.set_download_dir(music_dir(&cfg).display().to_string().into());

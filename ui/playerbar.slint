@@ -326,7 +326,7 @@ export component MiniPlayer inherits Rectangle {
                 color: #ffffff;
             }
             if on: Text {
-                text: App.artists + (App.track-format == "LOCAL" ? " · LOCAL" : "");
+                text: App.artists + (App.track-format == "LOCAL" ? " · LOCAL" : (App.explicit-replacement ? " · E" : ""));
                 opacity: meta-fade.k;
                 overflow: elide;
                 font-size: Theme.font-size-label-m;

@@ -1,6 +1,7 @@
 //! Загрузка треков: скачивание, префетч следующего и запуск загруженного.
 
 use std::thread;
+use std::sync::Mutex;
 use std::time::Instant;
 
 use crate::api::{Api, Res, StreamUrl, Track};
@@ -12,7 +13,7 @@ use crate::player::{Audio, Msg, PrefetchKey};
 use super::output::NO_OUTPUT;
 use super::Engine;
 
-pub(super) fn load_track(api: &Api, t: &Track, quality: u8) -> Res<Audio> {
+pub(super) fn load_track(api: &Api, t: &Track, quality: u8, cache: &Mutex<crate::api::explicit_version::Cache>) -> Res<Audio> {
     if let Some(path) = crate::local_version::path(&t.id) {
         let local = Buf::from_local(&path).and_then(|buf| {
             let dec = Decoded::open(buf.reader())?;
@@ -23,20 +24,39 @@ pub(super) fn load_track(api: &Api, t: &Track, quality: u8) -> Res<Audio> {
             Err(e) => log(format!("локальная версия {} недоступна ({e}), обычная версия", t.id)),
         }
     }
-    let link = api.stream_url(&t.id, quality)?;
-    if !link.expects_flac() {
-        return open_track(api, t, link);
+    if let Some(id) = api.preferred_explicit_id(t, cache) {
+        if crate::api::explicit_version::enabled() {
+            match load_catalog_track(api, &id, quality) {
+                Ok((buf, dec, format)) if crate::api::explicit_version::enabled() => {
+                    log(format!("версия Explicit из каталога: {} → {id}", t.id));
+                    return Ok((buf, dec, format + " · E"));
+                }
+                Ok(_) => {}
+                Err(e) => {
+                    cache.lock().unwrap().set(&t.id, None);
+                    log(format!("версия Explicit недоступна ({e}), обычная версия"));
+                }
+            }
+        }
     }
-    open_track(api, t, link).or_else(|e| {
-        log(format!("трек {}: FLAC не открылся ({e}), играет mp3", t.id));
-        open_track(api, t, api.mp3_url(&t.id, quality)?)
+    load_catalog_track(api, &t.id, quality)
+}
+
+fn load_catalog_track(api: &Api, id: &str, quality: u8) -> Res<Audio> {
+    let link = api.stream_url(id, quality)?;
+    if !link.expects_flac() {
+        return open_track(api, id, link);
+    }
+    open_track(api, id, link).or_else(|e| {
+        log(format!("трек {id}: FLAC не открылся ({e}), играет mp3"));
+        open_track(api, id, api.mp3_url(id, quality)?)
     })
 }
 
-fn open_track(api: &Api, t: &Track, link: StreamUrl) -> Res<Audio> {
+fn open_track(api: &Api, id: &str, link: StreamUrl) -> Res<Audio> {
     let expect_flac = link.expects_flac();
     let (first, format) = (api.open_from(&link.url, 0)?, link.format.clone());
-    let (again, id) = (api.clone(), t.id.clone());
+    let (again, id) = (api.clone(), id.to_owned());
     let buf = Buf::download(first, move |from| again.open_from(&again.stream_again(&id, &link)?, from))?;
     let dec = Decoded::open_stream(buf.reader(), expect_flac).map_err(|e| format!("не удалось декодировать: {e}"))?;
     Ok((buf, dec, format))
@@ -80,8 +100,9 @@ impl Engine {
         let gen = self.gen;
         let tx = self.tx.clone();
         let quality = crate::api::QUALITY.load(std::sync::atomic::Ordering::Relaxed);
+        let cache = self.explicit_cache.clone();
         thread::spawn(move || {
-            let res = load_track(&api, &t, quality);
+            let res = load_track(&api, &t, quality, &cache);
             let _ = tx.send(Msg::Audio { gen, res });
         });
     }
@@ -105,14 +126,19 @@ impl Engine {
         let request = self.prefetch_request;
         self.prefetching = Some(key.clone());
         let tx = self.tx.clone();
+        let cache = self.explicit_cache.clone();
         thread::spawn(move || {
-            let res = load_track(&api, &next, key.quality);
+            let res = load_track(&api, &next, key.quality, &cache);
             let _ = tx.send(Msg::Prefetch { request, key, res });
         });
     }
 
     pub(super) fn play_loaded(&mut self, (buf, src, format): Audio) {
         let Some(t) = self.q.current.clone() else { return };
+        if format.ends_with(" · E") && !crate::api::allow_explicit() {
+            self.start_download();
+            return;
+        }
         if format == "LOCAL" {
             use rodio::Source;
             if let Some(duration) = src.total_duration() {

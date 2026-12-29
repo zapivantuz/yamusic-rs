@@ -68,6 +68,8 @@ pub struct Config {
     pub update_notify_only: bool,
     /// «Треки 18+» в меню профиля.
     pub allow_explicit: bool,
+    /// Автоматически предпочитать доступную Explicit-версию в каталоге.
+    pub prefer_explicit_version: bool,
     /// Добавлять треки в конец плейлиста, а не в начало.
     pub add_to_end: bool,
     /// Пятно «Моей волны» движется. Выключено: анимация всё время тратит процессор.
@@ -130,6 +132,7 @@ impl Default for Config {
             check_updates: false,
             update_notify_only: true,
             allow_explicit: true,
+            prefer_explicit_version: true,
             add_to_end: false,
             wave_motion: false,
             crossfade_secs: 0,

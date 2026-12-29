@@ -66,7 +66,7 @@ fn excellent_quality_opens_flac_and_falls_back_to_playable_mp3() {
             }
         });
         let track = crate::api::parse_track(&serde_json::json!({"id": 7, "title": "track"})).unwrap();
-        let (_, mut decoder, label) = load_track(&api, &track, 0).unwrap();
+        let (_, mut decoder, label) = load_track(&api, &track, 0, &Default::default()).unwrap();
         assert_eq!(label, expected);
         assert!(decoder.next().is_some());
         let requests = worker.join().unwrap();
@@ -85,7 +85,7 @@ fn superseded_prefetch_starts_a_new_worker() {
     engine.api = Some(Api::local_server(format!("http://{}", server.local_addr().unwrap())));
     let track = crate::api::parse_track(&serde_json::json!({"id": 7, "title": "track"})).unwrap();
     let key = PrefetchKey::current(&track.id);
-    engine.prefetching = Some(PrefetchKey { id: key.id.clone(), quality: key.quality.wrapping_add(1), local_revision: key.local_revision });
+    engine.prefetching = Some(PrefetchKey { id: key.id.clone(), quality: key.quality.wrapping_add(1), local_revision: key.local_revision, prefer_explicit: key.prefer_explicit });
     engine.q.queue.push_back(track);
     engine.sh().duration = 10.0;
     engine.prefetch_next();

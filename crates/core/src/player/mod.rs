@@ -156,15 +156,16 @@ struct PrefetchKey {
     id: String,
     quality: u8,
     local_revision: u64,
+    prefer_explicit: bool,
 }
 
 impl PrefetchKey {
     fn current(id: &str) -> Self {
-        Self { id: id.to_owned(), quality: crate::api::QUALITY.load(std::sync::atomic::Ordering::Relaxed), local_revision: crate::local_version::revision() }
+        Self { id: id.to_owned(), quality: crate::api::QUALITY.load(std::sync::atomic::Ordering::Relaxed), local_revision: crate::local_version::revision(), prefer_explicit: crate::api::explicit_version::enabled() }
     }
 
     fn matches(&self, id: &str) -> bool {
-        self.id == id && self.quality == crate::api::QUALITY.load(std::sync::atomic::Ordering::Relaxed) && self.local_revision == crate::local_version::revision()
+        self.id == id && self.quality == crate::api::QUALITY.load(std::sync::atomic::Ordering::Relaxed) && self.local_revision == crate::local_version::revision() && self.prefer_explicit == crate::api::explicit_version::enabled()
     }
 }
 

@@ -70,6 +70,7 @@ pub(super) struct Engine {
     held_pos: Option<f32>,
     stall: (f32, Instant),
     api: Option<Api>,
+    explicit_cache: Arc<Mutex<crate::api::explicit_version::Cache>>,
     uid: String,
     q: QueueState,
     wave: WaveTracker,
@@ -125,6 +126,7 @@ impl Engine {
             held_pos: None,
             stall: (0.0, Instant::now()),
             api: None,
+            explicit_cache: Default::default(),
             uid: String::new(),
             q: QueueState::default(),
             wave: WaveTracker::default(),
@@ -217,6 +219,7 @@ impl Engine {
     }
 
     fn reset(&mut self) {
+        self.explicit_cache = Default::default();
         self.ynison.reset();
         self.paused = true;
         self.resume_at = None;
@@ -582,6 +585,7 @@ impl Engine {
                     self.cmd(Cmd::Login(token));
                     return;
                 }
+                self.explicit_cache = Default::default();
                 self.api = Some(Api::new(&token));
                 self.errors_in_row = 0;
                 if self.ynison.session.take().is_some() && !self.paused && self.loaded {

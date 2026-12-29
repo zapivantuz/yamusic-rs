@@ -424,6 +424,14 @@ impl Ctx {
                 st.cfg.donate_hidden = env!("CARGO_PKG_VERSION").into();
                 st.cfg.save();
             }
+            "prefer-explicit" => {
+                let on = !app.get_prefer_explicit();
+                app.set_prefer_explicit(on);
+                yamusic_core::api::explicit_version::PREFER_EXPLICIT.store(on, Ordering::Relaxed);
+                let mut st = self.st.borrow_mut();
+                st.cfg.prefer_explicit_version = on;
+                st.cfg.save();
+            }
             "discord" => {
                 let on = !app.get_discord_on();
                 app.set_discord_on(on);

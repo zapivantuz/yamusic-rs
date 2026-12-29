@@ -53,6 +53,7 @@ export global App {
     in property <bool> update-failed;
     // «Треки 18+» в меню профиля.
     in property <bool> allow-explicit: true;
+    in property <bool> prefer-explicit: true;
     // Подсказка у значка «!»: текст дисклеймера рядом с курсором.
     in property <string> hint-text: "Возрастное ограничение 18+";
     in-out property <bool> hint-open;
@@ -132,6 +133,7 @@ export global App {
     in property <bool> wave-context;
     // Формат играющего файла, как у мода PulseSync: «MP3 320».
     in property <string> track-format;
+    in property <bool> explicit-replacement;
     in property <[WaveSettingGroup]> wave-settings;
     in-out property <bool> wave-settings-open;
     in property <[RadioItem]> radio-tiles;

@@ -116,7 +116,8 @@ impl Engine {
     pub(super) fn set_allow_explicit(&mut self, allow: bool) {
         crate::api::ALLOW_EXPLICIT.store(allow, std::sync::atomic::Ordering::Relaxed);
         let wave = self.q.is_wave();
-        let skip_current = !allow && self.q.current.as_ref().is_some_and(|t| t.explicit);
+        let current_is_replacement = self.sh().format.ends_with(" · E");
+        let skip_current = !allow && self.q.current.as_ref().is_some_and(|t| t.explicit || current_is_replacement);
         self.q.apply_explicit_filter(allow, wave, skip_current);
         self.prefetch = None;
         if skip_current {

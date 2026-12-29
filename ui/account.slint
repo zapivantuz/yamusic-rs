@@ -604,6 +604,13 @@ export component SettingsPage inherits Rectangle {
                 on: App.less-ai;
                 clicked => { App.setting("less-ai"); }
             }
+            SettingItem {
+                title: T.t("Предпочитать версии Explicit");
+                desc: T.t("Искать доступный оригинал в каталоге Яндекса; действует на следующие треки");
+                toggle: true;
+                on: App.prefer-explicit;
+                clicked => { App.setting("prefer-explicit"); }
+            }
             VerticalLayout {
                 spacing: 8px;
                 SettingItem {
