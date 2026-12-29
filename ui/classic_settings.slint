@@ -325,6 +325,12 @@ export component ClassicSettings inherits Rectangle {
                         on: App.metadata-bridge;
                         clicked => { App.setting("metadata-bridge"); }
                     }
+                    if !App.linux: SwitchItem {
+                        title: T.t("Управление из WinRust");
+                        desc: T.t("Разрешить локальному виджету лайк, дизлайк и Мою волну");
+                        on: App.taskbar-controls;
+                        clicked => { App.setting("taskbar-controls"); }
+                    }
                     SwitchItem { title: T.t("Проверять обновления"); desc: App.update-status; on: App.check-updates; clicked => { App.setting("check-updates"); } }
                     if App.update-install-supported: SwitchItem {
                         title: T.t("Только уведомлять об обновлениях");

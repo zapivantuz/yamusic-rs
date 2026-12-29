@@ -151,7 +151,9 @@ impl Ctx {
             self.st.borrow_mut().started = true;
         }
         let started = self.st.borrow().started;
-        self.platform.update_metadata_bridge(&s, started);
+        let controls = app.get_taskbar_controls() && app.get_metadata_bridge();
+        let liked = controls && s.track.as_ref().is_some_and(|t| self.player.is_liked(&t.id));
+        self.platform.update_metadata_bridge(&s, started, liked, controls);
         app.set_has_track(started && s.track.is_some());
         app.set_playing(s.playing);
         app.set_user_paused(s.paused);

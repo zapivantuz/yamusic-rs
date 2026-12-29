@@ -30,7 +30,7 @@ use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, PeekMessageW, RegisterClassW,
-    TranslateMessage, MSG, PM_REMOVE, WNDCLASSW,
+    TranslateMessage, RegisterWindowMessageW, MSG, PM_REMOVE, WNDCLASSW,
 };
 
 const AUMID: &str = "YaMusicRS.Plus";
@@ -57,6 +57,7 @@ pub enum Event {
     Next,
     Prev,
     Seek(f32),
+    Taskbar(super::TaskbarAction, u32),
 }
 
 /// Запустить интеграцию с Windows SMTC в отдельном потоке.
@@ -170,10 +171,16 @@ fn create_hidden_window() -> Option<HWND> {
     }
 }
 
-fn pump_messages() {
+fn pump_messages(hwnd: HWND, command: u32, on_event: &dyn Fn(Event)) {
     unsafe {
         let mut msg: MSG = std::mem::zeroed();
         while PeekMessageW(&mut msg, null_mut(), 0, 0, PM_REMOVE) != 0 {
+            if command != 0 && msg.hwnd == hwnd.0 && msg.message == command {
+                if let Some(action) = super::TaskbarAction::from_code(msg.wParam) {
+                    on_event(Event::Taskbar(action, msg.lParam as u32));
+                }
+                continue;
+            }
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
@@ -227,7 +234,7 @@ fn run(
         Ok(())
     }))?;
 
-    let cb = on_event;
+    let cb = on_event.clone();
     let _seek_token = smtc.PlaybackPositionChangeRequested(&TypedEventHandler::<
         SystemMediaTransportControls,
         PlaybackPositionChangeRequestedEventArgs,
@@ -246,8 +253,11 @@ fn run(
     let mut last_duration: f32 = 0.0;
     let mut last_pos: Option<(Instant, f32)> = None;
 
+    let command = unsafe {
+        RegisterWindowMessageW(super::sys::wide("YaMusicRS.Plus.TaskbarCommand.v1").as_ptr())
+    };
     loop {
-        pump_messages();
+        pump_messages(hwnd, command, on_event.as_ref());
         let s = player.state();
         let id = s.track.as_ref().map(|t| t.id.clone());
         let track_changed = id != last_track;

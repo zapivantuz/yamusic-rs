@@ -637,6 +637,13 @@ export component SettingsPage inherits Rectangle {
                 on: App.metadata-bridge;
                 clicked => { App.setting("metadata-bridge"); }
             }
+            if !App.linux: SettingItem {
+                title: T.t("Управление из WinRust");
+                desc: T.t("Разрешить локальному виджету лайк, дизлайк и Мою волну");
+                toggle: true;
+                on: App.taskbar-controls;
+                clicked => { App.setting("taskbar-controls"); }
+            }
             SettingItem {
                 title: App.linux ? T.t("Запускать вместе с системой") : T.t("Запускать вместе с Windows");
                 desc: App.linux ? T.t("Приложение откроется при входе в систему") : T.t("Приложение откроется в трее, без окна");

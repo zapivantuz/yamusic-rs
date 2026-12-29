@@ -49,11 +49,11 @@ impl MetadataBridge {
         self.last = None;
     }
 
-    pub(super) fn update(&mut self, state: &Shared, started: bool) {
+    pub(super) fn update(&mut self, state: &Shared, started: bool, liked: bool, controls: bool) {
         if !self.enabled || self.retry_after.is_some_and(|at| Instant::now() < at) {
             return;
         }
-        let snapshot = snapshot(state, started);
+        let snapshot = snapshot(state, started, liked, controls);
         match self.publish(snapshot) {
             Ok(_) => self.retry_after = None,
             Err(e) => {
@@ -86,7 +86,7 @@ impl Drop for MetadataBridge {
     }
 }
 
-fn snapshot(state: &Shared, started: bool) -> Value {
+fn snapshot(state: &Shared, started: bool, liked: bool, controls: bool) -> Value {
     let track = if started && state.status == Status::Ready {
         state.track.as_ref()
     } else {
@@ -108,6 +108,7 @@ fn snapshot(state: &Shared, started: bool) -> Value {
         "client": "YaMusic RS Plus",
         "pid": std::process::id(),
         "playback": playback,
+        "taskbar_controls": controls && cfg!(windows),
         "track": track.map(|t| json!({
             "id": t.id,
             "title": t.title,
@@ -117,6 +118,9 @@ fn snapshot(state: &Shared, started: bool) -> Value {
             "version": t.version,
             "explicit": t.explicit,
             "duration_ms": t.duration_ms,
+            "liked": liked,
+            "disliked": state.disliked,
+            "wave_available": !t.is_nonmusic(),
         })),
     })
 }
@@ -133,7 +137,7 @@ mod tests {
             std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
         ));
         let mut bridge = MetadataBridge::new(dir.clone(), false);
-        let idle = snapshot(&Shared::default(), false);
+        let idle = snapshot(&Shared::default(), false, false, false);
         assert_eq!(idle["playback"], "idle");
         assert!(idle["track"].is_null());
         assert!(!bridge.publish(idle.clone()).unwrap());
@@ -149,7 +153,7 @@ mod tests {
         bridge.set_enabled(false);
         assert!(!bridge.path.exists());
         bridge.set_enabled(true);
-        bridge.update(&Shared::default(), false);
+        bridge.update(&Shared::default(), false, false, false);
         assert!(bridge.path.exists());
         drop(bridge);
         assert!(!dir.join("now-playing.json").exists());

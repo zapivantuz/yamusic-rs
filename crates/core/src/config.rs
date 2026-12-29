@@ -32,6 +32,7 @@ pub struct Config {
     pub volume: f32,
     pub discord_enabled: bool,
     pub metadata_bridge: bool,
+    pub taskbar_controls: bool,
     pub discord_app_id: String,
     /// Версия RS, в которой спрятали карточку доната: в следующей она снова видна.
     pub donate_hidden: String,
@@ -111,6 +112,7 @@ impl Default for Config {
             volume: 0.6,
             discord_enabled: true,
             metadata_bridge: false,
+            taskbar_controls: false,
             discord_app_id: String::new(),
             donate_hidden: String::new(),
             theme: "system".into(),

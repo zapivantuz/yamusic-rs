@@ -222,6 +222,7 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
 
     let platform = PlatformHandles::spawn(&player, cfg.discord_enabled, cfg.discord_app_id.clone(), cfg.metadata_bridge);
     app.set_metadata_bridge(cfg.metadata_bridge);
+    app.set_taskbar_controls(cfg.taskbar_controls && cfg.metadata_bridge);
     app.set_discord_on(cfg.discord_enabled);
     app.set_autostart(sys::autostart_enabled());
     app.set_check_updates(cfg.check_updates);

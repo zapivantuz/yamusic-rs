@@ -439,10 +439,28 @@ impl Ctx {
                 {
                     let mut st = self.st.borrow_mut();
                     st.cfg.metadata_bridge = on;
+                    if !on {
+                        st.cfg.taskbar_controls = false;
+                        app.set_taskbar_controls(false);
+                    }
                     st.cfg.save();
                 }
-                let state = self.player.state();
-                self.platform.update_metadata_bridge(&state, self.st.borrow().started);
+                self.sync_player();
+            }
+            "taskbar-controls" => {
+                let on = !app.get_taskbar_controls();
+                app.set_taskbar_controls(on);
+                if on {
+                    app.set_metadata_bridge(true);
+                    self.platform.set_metadata_bridge(true);
+                }
+                {
+                    let mut st = self.st.borrow_mut();
+                    st.cfg.taskbar_controls = on;
+                    if on { st.cfg.metadata_bridge = true; }
+                    st.cfg.save();
+                }
+                self.sync_player();
             }
             "discord" => {
                 let on = !app.get_discord_on();

@@ -24,6 +24,7 @@ use std::cell::RefCell;
 /// Команды управления воспроизведением от системного медиаплеера (SMTC / MPRIS).
 #[allow(dead_code)]
 pub enum MediaEvent {
+    Taskbar(TaskbarAction, u32),
     Play,
     Pause,
     PlayPause,
@@ -36,6 +37,25 @@ pub enum MediaEvent {
     Shuffle(bool),
     Raise,
     Quit,
+}
+
+/// Only these actions may arrive through the opt-in taskbar interface.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TaskbarAction { Like, Dislike, Wave, Raise }
+
+impl TaskbarAction {
+    #[cfg(windows)]
+    fn from_code(code: usize) -> Option<Self> {
+        match code {
+            1 => Some(Self::Like), 2 => Some(Self::Dislike),
+            3 => Some(Self::Wave), 4 => Some(Self::Raise), _ => None,
+        }
+    }
+}
+
+/// FNV-1a over the current catalogue ID, for rejecting stale clicks.
+pub fn taskbar_track_key(id: &str) -> u32 {
+    id.bytes().fold(0x811c9dc5u32, |hash, byte| (hash ^ u32::from(byte)).wrapping_mul(0x01000193))
 }
 
 /// Фасад системных интеграций десктопа.
@@ -61,8 +81,8 @@ impl PlatformHandles {
         self.metadata_bridge.borrow_mut().set_enabled(on);
     }
 
-    pub fn update_metadata_bridge(&self, state: &yamusic_core::player::Shared, started: bool) {
-        self.metadata_bridge.borrow_mut().update(state, started);
+    pub fn update_metadata_bridge(&self, state: &yamusic_core::player::Shared, started: bool, liked: bool, controls: bool) {
+        self.metadata_bridge.borrow_mut().update(state, started, liked, controls);
     }
 
     pub fn clear_metadata_bridge(&self) {
@@ -134,6 +154,7 @@ pub fn install_media(player: &Player, on_event: impl Fn(MediaEvent) + Send + Syn
             smtc::Event::Next => MediaEvent::Next,
             smtc::Event::Prev => MediaEvent::Prev,
             smtc::Event::Seek(s) => MediaEvent::Seek(s),
+            smtc::Event::Taskbar(action, key) => MediaEvent::Taskbar(action, key),
         };
         on_event(ev);
     });

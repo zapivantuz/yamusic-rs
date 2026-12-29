@@ -613,6 +613,22 @@ fn install_media(ui: &AppWindow, player: &Player) {
                 MediaEvent::Volume(v) => app.invoke_set_volume(v),
                 MediaEvent::Repeat(repeat) => p.send(Cmd::Repeat(repeat)),
                 MediaEvent::Shuffle(on) => p.send(Cmd::Shuffle(on)),
+                MediaEvent::Taskbar(action, key) => with_ctx(|c| {
+                    use platform::TaskbarAction;
+                    let allowed = {
+                        let st = c.st.borrow();
+                        st.cfg.metadata_bridge && st.cfg.taskbar_controls && st.started
+                    };
+                    if !allowed || s.status != yamusic_core::player::Status::Ready { return; }
+                    let Some(t) = s.track.filter(|t| platform::taskbar_track_key(&t.id) == key) else { return; };
+                    match action {
+                        TaskbarAction::Like => c.like(t),
+                        TaskbarAction::Dislike => c.dislike(),
+                        TaskbarAction::Wave if !t.is_nonmusic() => c.wave_from_track(&t),
+                        TaskbarAction::Wave => {},
+                        TaskbarAction::Raise => reveal(&ui),
+                    }
+                }),
                 MediaEvent::Raise => reveal(&ui),
                 MediaEvent::Quit => quit(),
             }
